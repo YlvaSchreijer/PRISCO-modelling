@@ -24,8 +24,11 @@ def _(mo):
     How fast this heat can be produced – well pressures, pumping power, the solute (lithium) and thermal fronts and
     the lifetime of a doublet – follows in the lecture 6.1 notebook (`L6_1_practical.py`).
 
-    Cells marked **Your turn** contain the formulas you have to complete (`...`). Change the inputs with the
+    All **Your turn** formulas are filled in, and the discussion questions have an **Answer**. The inputs are
+    taken from your own reservoir (the Prisco reservoir sandstone, files in `data/`): choose a well in the
+    *Your reservoir* section. The slide values are given in the text for comparison. Change the inputs with the
     controls; every result updates automatically. Units are SI unless stated otherwise.
+    Run it with `marimo edit L5_1_practical.py` (or `marimo run`) from this folder.
     """)
 
 
@@ -42,6 +45,76 @@ def _():
     PJ = 1e15                # J
     BAR = 1e5                # Pa
     return MD, mo, np, plt
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ---
+    ## Your reservoir: Prisco reservoir sandstone
+
+    The exercises below use the data in `data/` (the same files as `reservoir modelling.ipynb`):
+
+    * `data/well_tops.csv`: top and base of the reservoir sandstone and the log porosity per well (read from the log images)
+    * `data/G4_core_analysis (1).csv`: core plugs (porosity, permeability, grain density). Where at least 3 plugs lie in
+      the reservoir interval of the chosen well, the core porosity replaces the log porosity.
+
+    Temperature and pressure at mid-reservoir: $T = T_{surface} + \text{gradient}\cdot z$ (Exercise 1) and hydrostatic
+    $p = p_{atm} + \rho_{brine}\,g\,z$. There is no temperature log, so the gradient is an assumption: replace it when
+    you have measured temperatures.
+    """)
+
+
+@app.cell
+def _(mo):
+    import pandas as pd
+
+    _dir = mo.notebook_dir() or "."
+    wells = pd.read_csv(f"{_dir}/data/well_tops.csv")
+    core = pd.read_csv(f"{_dir}/data/G4_core_analysis (1).csv")
+    core = core[core.sample_type == "core"].copy()            # drop QA/QC standards, blanks and duplicates
+    core["kh_mD"] = pd.to_numeric(core.kh_mD.astype(str).str.replace("<", ""), errors="coerce")
+
+    well_pick = mo.ui.dropdown(options=list(wells.well), value="G4-W4-2", label="well (location in your reservoir)")
+    res_in = mo.ui.dictionary({
+        "T_surf": mo.ui.number(start=0, stop=30, step=0.5, value=10.0, label="surface temperature (°C)"),
+        "grad": mo.ui.number(start=10, stop=60, step=0.5, value=30.0, label="geothermal gradient in Prisco (°C/km)"),
+        "rho_brine": mo.ui.number(start=1000, stop=1200, step=5, value=1050, label="brine density (kg/m³)"),
+    })
+    mo.vstack([well_pick, res_in])
+    return core, res_in, well_pick, wells
+
+
+@app.cell
+def _(core, mo, np, res_in, well_pick, wells):
+    _w = wells.set_index("well").loc[well_pick.value]
+    _r = res_in.value
+    _c = core[np.isclose(core.x_km * 1000, _w.x) & np.isclose(core.y_km * 1000, _w.y)]
+    _c_res = _c[(_c.from_m >= _w.top_m) & (_c.from_m < _w.base_m)]
+    _sand = core[(core.quartz_wt > 50) & (core.clay_wt < 20)]     # sandstone plugs of the reservoir (all wells)
+    _use_core = len(_c_res) >= 3
+
+    res = {"well": well_pick.value, "top": _w.top_m, "base": _w.base_m, "h": _w.base_m - _w.top_m}
+    res["z_mid"] = (_w.top_m + _w.base_m) / 2
+    res["phi"] = _c_res.porosity.mean() if _use_core else _w.porosity
+    res["phi_source"] = f"core ({len(_c_res)} plugs)" if _use_core else "log (well_tops.csv)"
+    res["rho_grain"] = _sand.grain_density_gcc.mean() * 1000                    # kg/m3
+    res["k_core_mD"] = _sand.kh_mD.median()                                     # horizontal, sandstone plugs
+    res["T"] = _r["T_surf"] + _r["grad"] * res["z_mid"] / 1000                  # °C
+    res["p"] = 1e5 + _r["rho_brine"] * 9.81 * res["z_mid"]                      # Pa
+    res["rho_w"] = _r["rho_brine"]
+    res = {_k: float(_v) if isinstance(_v, (int, float, np.number)) else _v for _k, _v in res.items()}  # plain floats for the UI
+
+    mo.md(f"""
+    | {res['well']} | value |
+    |---|---|
+    | reservoir sandstone | {res['top']:.0f}–{res['base']:.0f} m, **h = {res['h']:.0f} m** |
+    | porosity | **φ = {res['phi']:.3f}** from the {res['phi_source']} |
+    | grain density (sandstone core plugs, n = {len(_sand)}) | ρ_r = {res['rho_grain']:.0f} kg/m³ |
+    | core permeability (median kh of sandstone plugs) | {res['k_core_mD']:.0f} mD |
+    | mid-reservoir depth, temperature, pressure | {res['z_mid']:.0f} m, **T = {res['T']:.0f} °C**, **p = {res['p']/1e5:.0f} bar** |
+    """)
+    return (res,)
 
 
 @app.cell(hide_code=True)
@@ -73,8 +146,18 @@ def _(grad_1, grad_2, k_sample, mo):
     heat_flux = -(k_sample.value)*(grad_1.value/1000) # TODO
     k_2750 = k_sample.value*((grad_1.value)/(grad_2.value)) # TODO
 
-    mo.md(f"Heat flux **q = {heat_flux*1000:.1f} mW/m²**; conductivity at 2750 m **k = {k_2750:.2f} W/(m·K)**. "
-          "A continental average is about 60–75 mW/m².")
+    mo.md(f"Heat flux **q = {heat_flux*1000:.1f} mW/m²** (minus sign: heat flows upward, z is positive downward); "
+          f"conductivity at 2750 m **k = {k_2750:.2f} W/(m·K)**. A continental average is about 60–75 mW/m².")
+    return (heat_flux,)
+
+
+@app.cell
+def _(heat_flux, k_sample, mo, res, res_in):
+    # Prisco: the gradient you use for your reservoir, and the heat flux it implies for the same conductivity
+    _q_prisco = -k_sample.value * res_in.value["grad"] / 1000
+    mo.md(f"**Your reservoir:** with a gradient of {res_in.value['grad']} °C/km the reservoir at {res['z_mid']:.0f} m "
+          f"is at **{res['T']:.0f} °C**. For k = {k_sample.value} W/(m·K) that gradient means q = {_q_prisco*1000:.0f} mW/m² "
+          f"(slide example: {heat_flux*1000:.0f} mW/m²). Check that this heat flux is realistic.")
 
 
 @app.cell(hide_code=True)
@@ -90,35 +173,44 @@ def _(mo):
     * Water: $C_w = (\partial H/\partial T)_p \approx \dfrac{H_w(T_2) - H_w(T_1)}{T_2 - T_1}$ from the steam table
     * Sandstone: $C_r = 0.715 + 0.001707\,T + 1.908\cdot10^{-6}\,T^2$ (kJ/(kg °C), T in °C)
 
-    **Exercise data:** p = 100 bar, T₁ = 75 °C, T₂ = 25 °C, ρ_r = 2500 kg/m³, ρ_w = 975 kg/m³, φ = 0.2.
+    **Exercise data (slide):** p = 100 bar, T₁ = 75 °C, T₂ = 25 °C, ρ_r = 2500 kg/m³, ρ_w = 975 kg/m³, φ = 0.2.
+
+    **Your reservoir:** the inputs below are filled in for the chosen well: φ and ρ_r from the core/logs,
+    p and T₁ at mid-reservoir, T₂ = 30 °C (reinjection). The enthalpies are estimated with
+    $H \approx 4.18\,T + 0.1\,p_{bar}$ kJ/kg (liquid water: $c_p \approx 4.18$ plus $v\,\Delta p$). This is within
+    about 1 % of the steam table below 150 °C; check them in the steam table at your p and T.
     Find $C_V$ and how much the rock and the water contribute.
     """)
 
 
 @app.cell
-def _(mo):
+def _(mo, res):
+    _T1, _T2, _pb = round(res["T"]), 30, res["p"] / 1e5
+    _H = lambda T: 4.18 * T + 0.1 * _pb                         # kJ/kg, compressed liquid water (approximation)
     hc = mo.ui.dictionary({
-        "phi": mo.ui.number(start=0.01, stop=0.4, step=0.01, value=0.2, label="porosity φ"),
-        "rho_r": mo.ui.number(start=2000, stop=3000, step=10, value=2500, label="rock density ρr (kg/m³)"),
-        "rho_w": mo.ui.number(start=900, stop=1200, step=5, value=975, label="water density ρw (kg/m³)"),
-        "H1": mo.ui.number(start=0, stop=1000, step=5, value=100, label="water enthalpy at T2 = 25 °C, 100 bar (kJ/kg)"),
-        "H2": mo.ui.number(start=0, stop=1000, step=5, value=300, label="water enthalpy at T1 = 75 °C, 100 bar (kJ/kg)"),
-        "T1": mo.ui.number(start=0, stop=300, value=75, label="T1 (°C)"),
-        "T2": mo.ui.number(start=0, stop=300, value=25, label="T2 (°C)"),
+        "phi": mo.ui.number(start=0.01, stop=0.4, step=0.005, value=round(res["phi"], 3), label="porosity φ"),
+        "rho_r": mo.ui.number(start=2000, stop=3000, step=10, value=round(res["rho_grain"], -1), label="rock (grain) density ρr (kg/m³)"),
+        "rho_w": mo.ui.number(start=900, stop=1200, step=5, value=res["rho_w"], label="water density ρw (kg/m³)"),
+        "H1": mo.ui.number(start=0, stop=1000, step=0.5, value=round(_H(_T2), 1),
+                           label=f"water enthalpy at T2 = {_T2} °C, {_pb:.0f} bar (kJ/kg)"),
+        "H2": mo.ui.number(start=0, stop=1000, step=0.5, value=round(_H(_T1), 1),
+                           label=f"water enthalpy at T1 = {_T1} °C, {_pb:.0f} bar (kJ/kg)"),
+        "T1": mo.ui.number(start=0, stop=300, value=_T1, label="T1: reservoir temperature (°C)"),
+        "T2": mo.ui.number(start=0, stop=300, value=_T2, label="T2: reinjection temperature (°C)"),
     })
     hc
     return (hc,)
 
 
 @app.cell
-def _(H1, H2, T, T1, T2, hc, mo, plt):
+def _(hc, mo, plt):
     _h = hc.value
-    _Tm = _h["T1"]
-    # Your turn: heat capacities (kJ/(kg °C)) and volumetric heat capacity (kJ/(m3 °C))
-    C_w = (H1-H2)/(T2-T1)  # TODO
-    C_r = 0,715+0.001707*T+1.908*10**(-6)*T**2  # TODO
-    Cv_water = ...  # TODO
-    Cv_rock = ...  # TODO
+    _Tm = (_h["T1"] + _h["T2"]) / 2          # mean temperature of the cooling range, for C_r
+    # heat capacities (kJ/(kg °C)) and volumetric heat capacity (kJ/(m3 °C))
+    C_w = (_h["H2"] - _h["H1"]) / (_h["T1"] - _h["T2"])             # (dH/dT)_p from two enthalpies
+    C_r = 0.715 + 0.001707 * _Tm + 1.908e-6 * _Tm**2                 # sandstone
+    Cv_water = _h["phi"] * C_w * _h["rho_w"]                         # φ C_w ρ_w
+    Cv_rock = (1 - _h["phi"]) * _h["rho_r"] * C_r                    # (1-φ) ρ_r C_r
     C_V = Cv_water + Cv_rock
 
     _fig, _ax = plt.subplots(figsize=(6, 1.8))
@@ -139,20 +231,23 @@ def _(mo):
     The **heat in place** that can be released by cooling a block of volume $V$ from $T_0$ to $T_{end}$ is
     $HIP = V\,C_V\,(T_0 - T_{end})$, with $C_V$ from Exercise 2.
 
-    **Exercise data:** block between two wells 800 m long, 400 m wide, 80 m thick; $T_0$ = 75 °C;
+    **Exercise data (slide):** block between two wells 800 m long, 400 m wide, 80 m thick; $T_0$ = 75 °C;
     $T_{end}$ = 30 °C, because doublets in Prisco reinject at 30 °C (Week-6 condition). How many years of a
     0.1 PJ/yr heat demand is that?
+
+    **Your reservoir:** the same 800 × 400 m doublet block, with the thickness and temperature of your reservoir at
+    the chosen well. (`reservoir modelling.ipynb` with `MODE = "geothermal"` does this for the whole mapped reservoir.)
     """)
 
 
 @app.cell
-def _(mo):
+def _(hc, mo, res):
     hip_in = mo.ui.dictionary({
-        "T0": mo.ui.number(start=0, stop=300, value=75, label="T_0: reservoir temperature (°C)"),
-        "T_end": mo.ui.number(start=0, stop=100, value=30, label="T_end: reinjection temperature (°C)"),
+        "T0": mo.ui.number(start=0, stop=300, value=hc.value["T1"], label="T_0: reservoir temperature (°C)"),
+        "T_end": mo.ui.number(start=0, stop=100, value=hc.value["T2"], label="T_end: reinjection temperature (°C)"),
         "L": mo.ui.number(start=100, stop=5000, step=50, value=800, label="block length (m)"),
         "W": mo.ui.number(start=100, stop=5000, step=50, value=400, label="block width (m)"),
-        "h": mo.ui.number(start=5, stop=500, step=5, value=80, label="block thickness (m)"),
+        "h": mo.ui.number(start=5, stop=500, step=5, value=res["h"], label="block thickness = reservoir thickness (m)"),
         "P_PJ": mo.ui.number(start=0.01, stop=5, step=0.01, value=0.1, label="heat demand (PJ/yr)"),
     })
     hip_in
@@ -162,9 +257,9 @@ def _(mo):
 @app.cell
 def _(C_V, Cv_rock, hip_in, mo):
     _h = hip_in.value
-    # Your turn: heat in place (J) and the number of years it covers the demand
-    HIP = ...  # TODO
-    hip_years = ...  # TODO
+    # heat in place (J) and the number of years it covers the demand
+    HIP = _h["L"] * _h["W"] * _h["h"] * C_V * 1e3 * (_h["T0"] - _h["T_end"])   # C_V in kJ/(m3 °C) -> J
+    hip_years = HIP / (_h["P_PJ"] * 1e15)
     mo.md(f"Cooling the {_h['L']:.0f} × {_h['W']:.0f} × {_h['h']:.0f} m block from {_h['T0']} to {_h['T_end']} °C releases "
           f"**HIP = {HIP/1e15:.2f} PJ**, i.e. **{hip_years:.0f} years** of a {_h['P_PJ']} PJ/yr demand – if all of it could "
           f"be recovered. {Cv_rock/C_V*100:.0f}% of it sits in the rock.")
@@ -176,6 +271,18 @@ def _(mo):
     **Your turn (discussion).** Most of the heat sits in the rock, but we can only produce the water. What does that
     mean for how fast the reservoir cools when we inject cold water? (Lecture 6.1 derives the velocity of the
     thermal front from exactly this ratio.)
+    """)
+
+
+@app.cell
+def _(C_V, Cv_rock, mo):
+    _ratio = (C_V - Cv_rock) / C_V
+    mo.md(f"""
+    **Answer.** The injected cold water must cool the rock before it can move on, so the cold (thermal) front
+    lags far behind the injected water front. Its velocity is roughly the water velocity × φρ_wC_w / C_V
+    = **{_ratio:.2f}** for your reservoir: the cold front travels only about {_ratio*100:.0f} % as fast as the
+    water. This keeps the production temperature high for a long time (late thermal breakthrough). On the other
+    hand, the heat stored in the rock comes out only slowly, by heat transfer to the flowing water.
     """)
 
 
@@ -193,9 +300,13 @@ def _(mo):
     | formation volume factor B | 1.0 |
     | viscosity μ | 1 cP |
     | total compressibility $c_t$ | 1·10⁻¹⁰ 1/Pa |
-    | thickness h | 75 m |
+    | thickness h | **your reservoir** (slide: 75 m) |
     | well radius $r_w$ | 0.1 m |
-    | porosity φ (from logs) | 0.20 |
+    | porosity φ (from logs) | **your reservoir** (slide: 0.20) |
+
+    The pressure record is the course example, not a test in your well. Here it is interpreted with the thickness
+    and porosity of your reservoir at the chosen well, and the result is compared with the core permeability.
+    Replace the data at the bottom of this notebook if your group buys a well test.
 
     Line-source solution in the middle-time region (infinite-acting radial flow):
 
@@ -204,9 +315,10 @@ def _(mo):
 
 
 @app.cell
-def _(mo, pressure, time):
+def _(mo, pressure, res, time):
     wt_q = 600.0 / 86400.0
-    wt_mu, wt_B, wt_ct, wt_h, wt_rw, wt_phi = 1e-3, 1.0, 1e-10, 75.0, 0.1, 0.20
+    wt_mu, wt_B, wt_ct, wt_rw = 1e-3, 1.0, 1e-10, 0.1
+    wt_h, wt_phi = res["h"], res["phi"]          # your reservoir (slide: 75 m and 0.20)
 
     # step 1: the shut-in is where the pressure starts to rise
     i_shut = int((pressure[1:] > pressure[:-1]).argmax())
@@ -219,18 +331,19 @@ def _(mo, pressure, time):
     mo.vstack([mo.md(f"Shut-in after **t_p = {t_p/86400:.1f} days**; flowing pressure at shut-in "
                      f"{p_dd[-1]/1e5:.1f} bar; initial pressure {pressure[0]/1e5:.1f} bar. "
                      "Move the slider to select the straight semilog line (radial flow)."), mtr])
-    return mtr, p_bu, p_dd, t_bu, t_dd, t_p, wt_ct, wt_h, wt_mu, wt_phi, wt_q
+    return mtr, p_bu, p_dd, t_bu, t_dd, t_p, wt_B, wt_ct, wt_h, wt_mu, wt_phi, wt_q, wt_rw
 
 
 @app.cell
-def _(MD, mo, mtr, np, p_dd, plt, pressure, t_dd, wt_h, wt_q):
+def _(MD, mo, mtr, np, p_dd, plt, pressure, res, t_dd, wt_B, wt_ct, wt_h, wt_mu, wt_phi, wt_q, wt_rw):
     _sel = (t_dd > 10 ** mtr.value[0]) & (t_dd < 10 ** mtr.value[1])
     _lnt = np.log(t_dd[_sel])
-    # Your turn: least-squares slope and intercept of p versus ln(t), then k and skin
-    slope = ...  # TODO
-    intercept = ...  # TODO
-    k_wt = ...  # TODO m2
-    skin = ...  # TODO
+    # least-squares slope and intercept of p versus ln(t), then k and skin
+    slope, intercept = np.polyfit(_lnt, p_dd[_sel], 1)                 # p_w = intercept + slope * ln t
+    _m = -slope                                                         # m = q mu B / (4 pi k h)
+    k_wt = wt_q * wt_mu * wt_B / (4 * np.pi * _m * wt_h)                # m2
+    # intercept = p_i - m [ln(k / (phi mu c_t r_w^2)) + 0.809 + 2s]  ->  solve for s
+    skin = 0.5 * ((pressure[0] - intercept) / _m - np.log(k_wt / (wt_phi * wt_mu * wt_ct * wt_rw**2)) - 0.809)
     J = wt_q / (pressure[0] - p_dd[-1])   # productivity index at the end of the draw-down
 
     _fig, _ax = plt.subplots(figsize=(9, 3.8))
@@ -242,7 +355,11 @@ def _(MD, mo, mtr, np, p_dd, plt, pressure, t_dd, wt_h, wt_q):
     plt.tight_layout()
     mo.vstack([mo.md(f"Slope m = {-slope/1e5:.3f} bar per ln-cycle → **k = {k_wt/MD:.1f} mD**, "
                      f"kh = {k_wt/MD*wt_h:,.0f} mD·m, skin **s = {skin:.2f}**, "
-                     f"productivity index J = {J*86400*1e5:.1f} m³/day/bar."), _fig])
+                     f"productivity index J = {J*86400*1e5:.1f} m³/day/bar."), _fig,
+               mo.md(f"**Your reservoir:** with h = {wt_h:.0f} m and φ = {wt_phi:.3f} ({res['well']}) the test gives "
+                     f"k = {k_wt/MD:.0f} mD; the sandstone core plugs give a median kh of {res['k_core_mD']:.0f} mD. "
+                     "Core plugs measure only a few cm of the best rock; a well test averages over hundreds of metres, "
+                     "including shale layers and fractures, so the two need not agree. A positive skin means near-well damage.")])
     return (k_wt,)
 
 
@@ -293,9 +410,23 @@ def _(k_wt, mo, np, p_bu, p_dd, plt, t_bu, t_dd, t_p, wt_ct, wt_mu, wt_phi):
 
     _D = k_wt / (wt_phi * wt_mu * wt_ct)
     r_inv = np.sqrt(4 * _D * 1e4)     # radius of investigation when the derivative starts to rise (~1e4 s)
+    # answer: plateau (radial flow) level, late level, and the time where the derivative has risen halfway
+    _ok_dd = np.isfinite(_der_dd)
+    _plateau = np.median(_der_dd[_ok_dd & (t_dd > 10**3.3) & (t_dd < 10**4)])
+    _late = np.median(_der_dd[_ok_dd & (t_dd > 10**5.6)])
+    _rise = _ok_dd & (t_dd > 1e4) & (_der_dd > 1.5 * _plateau)
+    _t_x = t_dd[_rise][0] if _rise.any() else np.nan
+    _L_fault = np.sqrt(_D * _t_x / 1.781)   # image well at 2L starts to act when 4 D t / (1.781 (2L)^2) = 1
     mo.vstack([_fig, mo.md(f"Hydraulic diffusivity D = {_D:.2f} m²/s. When the derivative leaves the plateau "
                            f"(≈10⁴ s) the pressure pulse has reached r ≈ {r_inv/1000:.1f} km. "
-                           "**Your turn:** what kind of boundary do you see, and roughly how far away is it?")])
+                           "**Your turn:** what kind of boundary do you see, and roughly how far away is it?"),
+               mo.md(f"**Answer.** The derivative is flat at ≈ {_plateau/1e5:.2f} bar (radial flow), then rises and levels "
+                     f"off at ≈ {_late/1e5:.2f} bar, i.e. **{_late/_plateau:.1f} × the plateau**. A doubling of the "
+                     "derivative that flattens again is the signature of **one sealing fault** (half of the radial flow is "
+                     "blocked). It is not a closed compartment, because then the derivative would keep rising with slope 1. "
+                     f"The derivative has risen halfway at t ≈ {_t_x:.0f} s, so the fault is at L ≈ √(D t / 1.781) ≈ "
+                     f"**{_L_fault:.0f} m** from the well (for the k, φ and h of your reservoir). "
+                     "In Prisco, think of fault F1 or the faults at the salt dome.")])
 
 
 @app.cell
@@ -348,18 +479,66 @@ def _(mo, np, plt):
     _ax.set_xlabel("time (day)"); _ax.set_ylabel("p_w (bar)"); _ax.set_title("30-day production test, q = 2000 m³/day")
     plt.tight_layout()
     mo.vstack([_fig, pss_from])
-    return pss_from, pt_p, pt_t
+    return pss_from, pt_ct, pt_p, pt_q, pt_t
 
 
 @app.cell
-def _(mo, np, pss_from, pt_p, pt_t):
+def _(mo, np, pss_from, pt_ct, pt_p, pt_q, pt_t):
     _sel = pt_t > pss_from.value * 86400
     _dpdt = np.polyfit(pt_t[_sel], pt_p[_sel], 1)[0]
-    # Your turn: connected pore volume from the pseudo-steady-state slope
-    Vp_conn = ...  # TODO m3
+    # connected pore volume from the pseudo-steady-state slope (B = 1 for water)
+    Vp_conn = pt_q * 1.0 / (pt_ct * abs(_dpdt))   # m3
+    _area = Vp_conn / (40 * 0.2)                    # m2, for a 40 m thick layer with phi = 0.2
     mo.md(f"dp/dt = {_dpdt*86400/1e5:.3f} bar/day → **connected pore volume ≈ {Vp_conn/1e6:.0f} million m³**. "
           "For a 40 m thick layer with φ = 0.2, how large an area is that? Is the test long enough for a "
-          "big gas field? (Hint: the radius of investigation grows with √t.)")
+          "big gas field? (Hint: the radius of investigation grows with √t.)\n\n"
+          f"**Answer:** A = V_p / (h φ) = {_area/1e6:.1f} km², i.e. a circle with a radius of "
+          f"{np.sqrt(_area/np.pi):.0f} m. A 30-day test only 'sees' a radius of investigation r ≈ √(4Dt), which grows "
+          "with √t: to prove a compartment 10× larger in area you need a test about 10× longer. For a big gas field a "
+          "30-day test sees only part of the field; it gives a minimum connected volume, not the total.")
+    return (Vp_conn,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Your reservoir: what would a production test show?
+
+    The pore volume of your reservoir comes from `reservoir modelling.ipynb` (printed under *Volumes*; the default
+    is the trap of the `"basin"` block). With the same formula, a test at rate $q$ in a closed compartment of that size
+    would show a pressure decline $|dp/dt| = qB/(c_t V_p)$. Pseudo-steady state (the straight line) starts at about
+    $t \approx 0.1\,\pi r_e^2\,\phi\mu c_t/k$, with $r_e = \sqrt{V_p/(\pi h \phi)}$ the radius of a circular
+    compartment.
+    """)
+
+
+@app.cell
+def _(mo):
+    pt_res = mo.ui.dictionary({
+        "Vp_Mm3": mo.ui.number(start=1, stop=100000, step=1, value=248,
+                               label="pore volume of your compartment (million m³), from reservoir modelling.ipynb"),
+        "q": mo.ui.number(start=100, stop=10000, step=100, value=2000, label="test rate q (m³/day)"),
+        "ct": mo.ui.number(start=1e-11, stop=1e-8, step=1e-11, value=5e-10, label="total compressibility c_t (1/Pa)"),
+    })
+    pt_res
+    return (pt_res,)
+
+
+@app.cell
+def _(MD, Vp_conn, k_wt, mo, np, pt_res, res):
+    _v = pt_res.value
+    _Vp, _q, _ct = _v["Vp_Mm3"] * 1e6, _v["q"] / 86400, _v["ct"]
+    _dpdt = _q / (_ct * _Vp)                                         # Pa/s
+    _re = np.sqrt(_Vp / (np.pi * res["h"] * res["phi"]))             # m
+    _k = k_wt                                                        # from the well test (Exercise 4)
+    _t_pss = 0.1 * np.pi * _re**2 * res["phi"] * 1e-3 * _ct / _k     # s
+    mo.md(f"""
+    For V_p = {_v['Vp_Mm3']:,.0f} million m³ at q = {_v['q']:.0f} m³/day: **|dp/dt| = {_dpdt*86400/1e5:.3f} bar/day**
+    ({_dpdt*30*86400/1e5:.1f} bar in 30 days). With h = {res['h']:.0f} m and φ = {res['phi']:.3f} this is a
+    compartment with a radius of **{_re/1000:.1f} km**. With k = {_k/MD:.0f} mD (Exercise 4), pseudo-steady state starts after
+    **{_t_pss/86400:.0f} days**{" – longer than a 30-day test, so the test would only give a minimum volume" if _t_pss > 30*86400 else ", so a 30-day test can measure this volume"}.
+    The synthetic test above showed {Vp_conn/1e6:.0f} million m³, which is {Vp_conn/_Vp*100:.0f} % of your compartment.
+    """)
 
 
 @app.cell(hide_code=True)

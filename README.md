@@ -18,11 +18,15 @@ The formulas come from the lecture 5.1 practical (`L5_1_practical.py`): temperat
 | File | What it is |
 |---|---|
 | `reservoir modelling.ipynb` | the model (Jupyter notebook). You normally only edit the **Settings** cell |
-| `L5_1_practical.py` | the lecture 5.1 practical (marimo: `marimo edit L5_1_practical.py`), completed and using the reservoir values from `data/` for a chosen well |
+| `L5_1_practical.ipynb` | the lecture 5.1 practical (Jupyter notebook), completed and using the reservoir values from `data/` for a chosen well (`WELL`) |
+| `L5_1_practical.py` | the same practical in the original marimo format (`marimo edit L5_1_practical.py`) |
+| `core analysis.ipynb` | core plots, QA/QC and thermal conductivity per formation |
+| `data/well_test_pressure.txt`, `data/well_test_time.txt` | well-test record of the L5.1 practical (course example, Pa and s) |
 | `data/seismic_*.csv` | the three seismic sections (amplitudes) |
 | `data/G4_core_analysis (1).csv` | core plugs of wells G4-W4-2 and G4-W4-4 (porosity, permeability, mineralogy) |
 | `data/well_tops.csv` | reservoir top/base, porosity and NTG per well, **read by eye from the log images** (check them!) |
-| `output/` | created when you run the model: `sections_picks.png`, `maps.png` and `model_3d.html` |
+| `data/log_tops.csv` | **all formation tops and bases** in the five boreholes (plus log porosity and a note on the log signature), read by eye from the log images |
+| `output/` | created when you run the model: `boreholes.png`, `sections_picks.png`, `maps.png` and `model_3d.html` |
 | `make_example_data.py`, `example_data/` | from the first version (made-up data, other file format); no longer used by the notebook |
 
 ## Quick start
@@ -65,6 +69,35 @@ The faults cut the horizon, so each **fault block** is mapped on its own (`MODEL
 To track another reflector (e.g. the top of the halite, a peak), add seeds with `POLARITY = +1` or a different
 `HORIZON` name.
 
+### Boreholes and log tops (`data/log_tops.csv`)
+
+Section 0 of the notebook shows the five borehole locations on a map with the seismic lines, prints a table with
+the measured depths of every formation per borehole, and draws the formations side by side
+(`output/boreholes.png`). It also checks that the reservoir interval in `well_tops.csv` matches the log tops.
+
+```
+well,x,y,formation,top_m,base_m,porosity,log_image,note
+G4-W4-2,22000,6000,Halite,1600,1730,0.00,logs_x22.0km_y6.0km.png,GR ~0; resistivity ~5000; Vp ~4500
+```
+
+Top depth (m) of each formation, read from the logs:
+
+| Formation | G4-W4-2 (22, 6) | W-22-14 (22, 14) | G4-W4-4 (4, 22) | G4-W3-3 (5.5, 22) | W-34-6 (34, 6) |
+|---|---|---|---|---|---|
+| Silt | 0 | 0 | 0 | 0 | 0 |
+| Sand | 430 | 490 | 180 | 180 | 100 |
+| Shale | 840 | 930 | 340 | 340 | 200 |
+| Limestone | 1180 | 1310 | 470 | 470 | 300 |
+| Sandstone | 1480 | 1640 | 600 | 600 | 350 |
+| Halite | 1600 | 1750 | 700 | 700 | 450 |
+| Shale (calcareous organic) | – | – | 810 | 810 | 1040 |
+| Reservoir sandstone | 1730 | 1950 | 830 (core: 828) | 840 | 1080 |
+| Shale (organic-rich) | 1880 | 2110 | 940 | 940 | 1220 |
+| Granite basement | 2470 | not reached | 1810 | 1820 | 1820 |
+
+The logs end at 3000 m. The thin calcareous organic shale below the halite (gamma-ray spike) is only visible in the
+western wells and at the dome; in the basin wells it may be too thin to see on the image. W-22-14 has no velocity log.
+
 ### Wells (`data/well_tops.csv`)
 
 ```
@@ -76,7 +109,7 @@ G4-W4-2,22000,6000,1730,1880,0.15,1.0,,approx. read from logs_x22.0km_y6.0km.png
 |---|---|---|---|
 | G4-W4-2 | 22, 6 | 1730–1880 | `logs_x22.0km_y6.0km.png` |
 | W-22-14 | 22, 14 | 1950–2110 | `logs_x22.0km_y14.0km.png` |
-| G4-W4-4 | 4, 22 | 830–940 | `logs_x4.0km_y22.0km.png` (top = first sandstone core plug, 830 m) |
+| G4-W4-4 | 4, 22 | 828–940 | `logs_x4.0km_y22.0km.png` (top = first sandstone core plug, 828 m) |
 | G4-W3-3 | 5.5, 22 | 840–940 | `log 5.5.22.png` (well name from the South-line section) |
 | W-34-6 | 34, 6 | 1080–1220 | `log 34.6.png` |
 
@@ -103,8 +136,8 @@ values like `<0.001` are read as 0.001. Where at least `CORE_MIN_SAMPLES` plugs 
 interval and `USE_CORE = True`, the core porosity and NTG replace the log values. A plug is net if
 `porosity > PHI_CUTOFF` and `clay_wt/100 < VSH_CUTOFF`.
 
-* G4-W4-4 (790–839 m): halite (790–808 m), shale (810–830 m), reservoir sandstone from 830 m (φ ≈ 0.15,
-  kh ≈ 270 mD). The 10 sandstone plugs (830–839 m) fall inside the reservoir interval.
+* G4-W4-4 (790–839 m): halite (790–808 m), calcareous organic shale (808–828 m), reservoir sandstone from 828 m (φ ≈ 0.15,
+  kh ≈ 270 mD). The 12 sandstone plugs (828–840 m) fall inside the reservoir interval.
 * G4-W4-2 (2250–2299 m): shale (≈ 50 % clay, φ ≈ 0.06), **below** the reservoir (1730–1880 m), so not used
   for the reservoir. It does describe the organic-rich shale under the reservoir.
 

@@ -1,0 +1,2 @@
+uid,well,item,x_km,y_km,top_m,bottom_m,sample_depth_m,T_res_C,pH,EC_mS_cm,density_g_cm3,TDS_mg_L,Na_mg_L,K_mg_L,Ca_mg_L,Mg_mg_L,Fe_mg_L,B_mg_L,Si_mg_L,Cu_mg_L,Zn_mg_L,Sr_mg_L,Cl_mg_L,SO4_mg_L,charge_balance_pct
+a16f78d351,G4-W4-6,PROD_TEST,22.0,14.0,1970.0,2070.0,2020,72.8588,7.30623,207.391,1.159,233375,38956.5,2838.77,42526.3,759.664,149.48,109.868,5.20164,0.0721556,99.742,1408.79,145909,438.483,-1.31918

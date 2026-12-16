@@ -1,0 +1,17 @@
+{
+  "day": 2.0,
+  "bottomhole_mole_fractions": {
+    "methane": 1.0000000000000005e-08,
+    "co2": 1.0000000000000013e-08,
+    "brine": 0.9999999799999999
+  },
+  "produced_phase_mole_fractions": {
+    "aqueous": {
+      "methane": 1.0000000000000005e-08,
+      "co2": 1.0000000000000013e-08,
+      "brine": 0.9999999799999999
+    }
+  },
+  "lithium_mg_l": 180.88434527537572,
+  "lithium_production_kg_day": 18.088438520175387
+}

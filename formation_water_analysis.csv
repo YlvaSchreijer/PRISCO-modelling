@@ -1,2 +1,0 @@
-uid,well,item,x_km,y_km,top_m,bottom_m,sample_depth_m,T_res_C,pH,EC_mS_cm,density_g_cm3,TDS_mg_L,Na_mg_L,K_mg_L,Ca_mg_L,Mg_mg_L,Fe_mg_L,B_mg_L,Si_mg_L,Cu_mg_L,Zn_mg_L,Sr_mg_L,Cl_mg_L,SO4_mg_L,charge_balance_pct
-4e8e929c8a,G4-W3-4,WELL_TEST,34.0,6.0,1080.0,1180.0,1130,48.4569,5.61612,0.910135,0.999372,539.709,160.806,1.31426,34.4801,4.99295,4.19072,0.0850724,2.06023,0.000215465,0.213881,1.26889,325.84,4.37671,0.402346

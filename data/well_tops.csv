@@ -1,6 +1,7 @@
 well,x,y,top_m,base_m,porosity,ntg,sw,source
 G4-W4-2,22000,6000,1730,1880,0.15,1.0,,approx. read from logs_x22.0km_y6.0km.png
-W-22-14,22000,14000,1950,2110,0.16,1.0,,approx. read from logs_x22.0km_y14.0km.png
+G4-W4-6,22000,14000,1950,2110,0.16,1.0,,approx. read from logs_x22.0km_y14.0km.png
 G4-W4-4,4000,22000,828,940,0.13,1.0,,approx. read from logs_x4.0km_y22.0km.png; top = first sandstone core plug (828 m)
 G4-W3-3,5500,22000,840,940,0.13,1.0,,approx. read from log 5.5.22.png
-W-34-6,34000,6000,1080,1220,0.10,1.0,,approx. read from log 34.6.png
+G4-W3-4,34000,6000,1080,1220,0.10,1.0,,approx. read from log 34.6.png
+PRS-01,38000,6000,1260,1410,0.15,1.0,,approx. read from PRS-01_updated.png; gas interpreted 1260-1275 m

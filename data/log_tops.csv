@@ -8,14 +8,14 @@ G4-W4-2,22000,6000,Halite,1600,1730,0.00,logs_x22.0km_y6.0km.png,GR ~0; resistiv
 G4-W4-2,22000,6000,Reservoir sandstone,1730,1880,0.15,logs_x22.0km_y6.0km.png,GR ~40; resistivity higher than in the shale below
 G4-W4-2,22000,6000,Shale (organic-rich),1880,2470,0.08,logs_x22.0km_y6.0km.png,GR ~150; core 2250-2300 m
 G4-W4-2,22000,6000,Granite basement,2470,3000,0.00,logs_x22.0km_y6.0km.png,Vp ~5500; base = end of log
-W-22-14,22000,14000,Silt,0,490,0.40,logs_x22.0km_y14.0km.png,GR ~90
-W-22-14,22000,14000,Sand,490,930,0.35,logs_x22.0km_y14.0km.png,GR ~10
-W-22-14,22000,14000,Shale,930,1310,0.18,logs_x22.0km_y14.0km.png,GR ~140
-W-22-14,22000,14000,Limestone,1310,1640,0.10,logs_x22.0km_y14.0km.png,GR ~50; density ~2.6
-W-22-14,22000,14000,Sandstone,1640,1750,0.25,logs_x22.0km_y14.0km.png,GR ~40
-W-22-14,22000,14000,Halite,1750,1950,0.00,logs_x22.0km_y14.0km.png,GR ~0; resistivity ~3000
-W-22-14,22000,14000,Reservoir sandstone,1950,2110,0.16,logs_x22.0km_y14.0km.png,GR ~40
-W-22-14,22000,14000,Shale (organic-rich),2110,3000,0.08,logs_x22.0km_y14.0km.png,GR ~150; basement not reached; no Vp log
+G4-W4-6,22000,14000,Silt,0,490,0.40,logs_x22.0km_y14.0km.png,GR ~90
+G4-W4-6,22000,14000,Sand,490,930,0.35,logs_x22.0km_y14.0km.png,GR ~10
+G4-W4-6,22000,14000,Shale,930,1310,0.18,logs_x22.0km_y14.0km.png,GR ~140
+G4-W4-6,22000,14000,Limestone,1310,1640,0.10,logs_x22.0km_y14.0km.png,GR ~50; density ~2.6
+G4-W4-6,22000,14000,Sandstone,1640,1750,0.25,logs_x22.0km_y14.0km.png,GR ~40
+G4-W4-6,22000,14000,Halite,1750,1950,0.00,logs_x22.0km_y14.0km.png,GR ~0; resistivity ~3000
+G4-W4-6,22000,14000,Reservoir sandstone,1950,2110,0.16,logs_x22.0km_y14.0km.png,GR ~40
+G4-W4-6,22000,14000,Shale (organic-rich),2110,3000,0.08,logs_x22.0km_y14.0km.png,GR ~150; basement not reached; no Vp log
 G4-W4-4,4000,22000,Silt,0,180,0.38,logs_x4.0km_y22.0km.png,GR ~90
 G4-W4-4,4000,22000,Sand,180,340,0.30,logs_x4.0km_y22.0km.png,GR ~5
 G4-W4-4,4000,22000,Shale,340,470,0.17,logs_x4.0km_y22.0km.png,GR ~140
@@ -36,13 +36,23 @@ G4-W3-3,5500,22000,Shale (calcareous organic),810,840,0.04,log 5.5.22.png,GR >20
 G4-W3-3,5500,22000,Reservoir sandstone,840,940,0.13,log 5.5.22.png,GR ~30
 G4-W3-3,5500,22000,Shale (organic-rich),940,1820,0.07,log 5.5.22.png,GR ~150
 G4-W3-3,5500,22000,Granite basement,1820,3000,0.00,log 5.5.22.png,Vp ~5500; base = end of log
-W-34-6,34000,6000,Silt,0,100,0.38,log 34.6.png,GR ~90
-W-34-6,34000,6000,Sand,100,200,0.35,log 34.6.png,GR ~5
-W-34-6,34000,6000,Shale,200,300,0.15,log 34.6.png,GR ~140
-W-34-6,34000,6000,Limestone,300,350,0.10,log 34.6.png,Vp ~4200
-W-34-6,34000,6000,Sandstone,350,450,0.25,log 34.6.png,Vp ~3000
-W-34-6,34000,6000,Halite,450,1040,0.00,log 34.6.png,GR ~0; resistivity ~3000; thick salt in the dome
-W-34-6,34000,6000,Shale (calcareous organic),1040,1080,0.04,log 34.6.png,GR >200 (spike)
-W-34-6,34000,6000,Reservoir sandstone,1080,1220,0.10,log 34.6.png,GR ~20; Vp ~4100
-W-34-6,34000,6000,Shale (organic-rich),1220,1820,0.07,log 34.6.png,GR ~150
-W-34-6,34000,6000,Granite basement,1820,3000,0.00,log 34.6.png,Vp ~5500; base = end of log
+G4-W3-4,34000,6000,Silt,0,100,0.38,log 34.6.png,GR ~90
+G4-W3-4,34000,6000,Sand,100,200,0.35,log 34.6.png,GR ~5
+G4-W3-4,34000,6000,Shale,200,300,0.15,log 34.6.png,GR ~140
+G4-W3-4,34000,6000,Limestone,300,350,0.10,log 34.6.png,Vp ~4200
+G4-W3-4,34000,6000,Sandstone,350,450,0.25,log 34.6.png,Vp ~3000
+G4-W3-4,34000,6000,Halite,450,1040,0.00,log 34.6.png,GR ~0; resistivity ~3000; thick salt in the dome
+G4-W3-4,34000,6000,Shale (calcareous organic),1040,1080,0.04,log 34.6.png,GR >200 (spike)
+G4-W3-4,34000,6000,Reservoir sandstone,1080,1220,0.10,log 34.6.png,GR ~20; Vp ~4100
+G4-W3-4,34000,6000,Shale (organic-rich),1220,1820,0.07,log 34.6.png,GR ~150
+G4-W3-4,34000,6000,Granite basement,1820,3000,0.00,log 34.6.png,Vp ~5500; base = end of log
+PRS-01,38000,6000,Silt,0,255,0.40,PRS-01_updated.png,GR ~90
+PRS-01,38000,6000,Sand,255,480,0.35,PRS-01_updated.png,GR ~15
+PRS-01,38000,6000,Shale,480,680,0.18,PRS-01_updated.png,GR ~140
+PRS-01,38000,6000,Limestone,680,855,0.10,PRS-01_updated.png,GR ~60; Vp ~4200
+PRS-01,38000,6000,Sandstone,855,965,0.25,PRS-01_updated.png,Vp ~3000
+PRS-01,38000,6000,Halite,965,1230,0.00,PRS-01_updated.png,GR ~0; resistivity ~3000; Vp ~4500
+PRS-01,38000,6000,Shale (calcareous organic),1230,1260,0.04,PRS-01_updated.png,GR >200 (spike); seal
+PRS-01,38000,6000,Reservoir sandstone,1260,1410,0.15,PRS-01_updated.png,GR ~40; Vp ~4200; density drop 1260-1275 m interpreted as gas
+PRS-01,38000,6000,Shale (organic-rich),1410,2025,0.08,PRS-01_updated.png,GR ~150
+PRS-01,38000,6000,Granite basement,2025,3000,0.00,PRS-01_updated.png,Vp ~5500; base = end of log

@@ -26,6 +26,7 @@ The formulas come from the lecture 5.1 practical (`L5_1_practical.py`): temperat
 | `data/G4_core_analysis (1).csv` | core plugs of wells G4-W4-2 and G4-W4-4 (porosity, permeability, mineralogy) |
 | `data/well_tops.csv` | reservoir top/base, porosity and NTG per well, **read by eye from the log images** (check them!) |
 | `data/log_tops.csv` | **all formation tops and bases** in the five boreholes (plus log porosity and a note on the log signature), read by eye from the log images |
+| `well tests.ipynb` | plots of the five week-5 well and production tests (folders `1`-`5`); saves `output/well_tests_*.png` |
 | `output/` | created when you run the model: `boreholes.png`, `sections_picks.png`, `maps.png` and `model_3d.html` |
 | `make_example_data.py`, `example_data/` | from the first version (made-up data, other file format); no longer used by the notebook |
 
@@ -63,7 +64,7 @@ The faults cut the horizon, so each **fault block** is mapped on its own (`MODEL
 
 | Block | Area | Wells | Result |
 |---|---|---|---|
-| `"basin"` (default) | east of fault F1: y=6 line from x ≈ 10 km, the whole N-S line, y=22 line from x ≈ 21 km | G4-W4-2, W-22-14, W-34-6 | closed dome at W-34-6 (x 34, y 6 km), spill point ≈ 1480 m |
+| `"basin"` (default) | east of fault F1: y=6 line from x ≈ 10 km, the whole N-S line, y=22 line from x ≈ 21 km | G4-W4-2, G4-W4-6, G4-W3-4, PRS-01 | closed dome at G4-W3-4 (x 34, y 6 km), spill point ≈ 1280 m (1260–1290 m depending on `CELL`) |
 | `"west"` | west of F1: y=6 line x < 9.3 km, y=22 line x < 19.5 km | G4-W4-4, G4-W3-3 | the highest point is at the end of the y=22 line, so no closure can be mapped (trap volume 0) |
 
 To track another reflector (e.g. the top of the halite, a peak), add seeds with `POLARITY = +1` or a different
@@ -71,7 +72,7 @@ To track another reflector (e.g. the top of the halite, a peak), add seeds with 
 
 ### Boreholes and log tops (`data/log_tops.csv`)
 
-Section 0 of the notebook shows the five borehole locations on a map with the seismic lines, prints a table with
+Section 0 of the notebook shows the six borehole locations on a map with the seismic lines, prints a table with
 the measured depths of every formation per borehole, and draws the formations side by side
 (`output/boreholes.png`). It also checks that the reservoir interval in `well_tops.csv` matches the log tops.
 
@@ -82,21 +83,21 @@ G4-W4-2,22000,6000,Halite,1600,1730,0.00,logs_x22.0km_y6.0km.png,GR ~0; resistiv
 
 Top depth (m) of each formation, read from the logs:
 
-| Formation | G4-W4-2 (22, 6) | W-22-14 (22, 14) | G4-W4-4 (4, 22) | G4-W3-3 (5.5, 22) | W-34-6 (34, 6) |
-|---|---|---|---|---|---|
-| Silt | 0 | 0 | 0 | 0 | 0 |
-| Sand | 430 | 490 | 180 | 180 | 100 |
-| Shale | 840 | 930 | 340 | 340 | 200 |
-| Limestone | 1180 | 1310 | 470 | 470 | 300 |
-| Sandstone | 1480 | 1640 | 600 | 600 | 350 |
-| Halite | 1600 | 1750 | 700 | 700 | 450 |
-| Shale (calcareous organic) | – | – | 810 | 810 | 1040 |
-| Reservoir sandstone | 1730 | 1950 | 830 (core: 828) | 840 | 1080 |
-| Shale (organic-rich) | 1880 | 2110 | 940 | 940 | 1220 |
-| Granite basement | 2470 | not reached | 1810 | 1820 | 1820 |
+| Formation | G4-W4-2 (22, 6) | G4-W4-6 (22, 14) | G4-W4-4 (4, 22) | G4-W3-3 (5.5, 22) | G4-W3-4 (34, 6) | PRS-01 (38, 6) |
+|---|---|---|---|---|---|---|
+| Silt | 0 | 0 | 0 | 0 | 0 | 0 |
+| Sand | 430 | 490 | 180 | 180 | 100 | 255 |
+| Shale | 840 | 930 | 340 | 340 | 200 | 480 |
+| Limestone | 1180 | 1310 | 470 | 470 | 300 | 680 |
+| Sandstone | 1480 | 1640 | 600 | 600 | 350 | 855 |
+| Halite | 1600 | 1750 | 700 | 700 | 450 | 965 |
+| Shale (calcareous organic) | – | – | 810 | 810 | 1040 | 1230 |
+| Reservoir sandstone | 1730 | 1950 | 830 (core: 828) | 840 | 1080 | 1260 |
+| Shale (organic-rich) | 1880 | 2110 | 940 | 940 | 1220 | 1410 |
+| Granite basement | 2470 | not reached | 1810 | 1820 | 1820 | 2025 |
 
 The logs end at 3000 m. The thin calcareous organic shale below the halite (gamma-ray spike) is only visible in the
-western wells and at the dome; in the basin wells it may be too thin to see on the image. W-22-14 has no velocity log.
+western wells and at the dome; in the basin wells it may be too thin to see on the image. G4-W4-6 has no velocity log.
 
 ### Wells (`data/well_tops.csv`)
 
@@ -108,12 +109,13 @@ G4-W4-2,22000,6000,1730,1880,0.15,1.0,,approx. read from logs_x22.0km_y6.0km.png
 | Well | x, y (km) | Reservoir (m) | Image |
 |---|---|---|---|
 | G4-W4-2 | 22, 6 | 1730–1880 | `logs_x22.0km_y6.0km.png` |
-| W-22-14 | 22, 14 | 1950–2110 | `logs_x22.0km_y14.0km.png` |
+| G4-W4-6 | 22, 14 | 1950–2110 | `logs_x22.0km_y14.0km.png` |
 | G4-W4-4 | 4, 22 | 828–940 | `logs_x4.0km_y22.0km.png` (top = first sandstone core plug, 828 m) |
 | G4-W3-3 | 5.5, 22 | 840–940 | `log 5.5.22.png` (well name from the South-line section) |
-| W-34-6 | 34, 6 | 1080–1220 | `log 34.6.png` |
+| G4-W3-4 | 34, 6 | 1080–1220 | `log 34.6.png` |
+| PRS-01 | 38, 6 | 1260–1410 | `PRS-01_updated.png` (gas interpreted at 1260–1275 m) |
 
-The names W-22-14 and W-34-6 are made up (from the coordinates). All numbers in this file are **rough
+Well names follow the tender map. All numbers in this file are **rough
 readings from the log images**: please check them and correct them where needed.
 
 * `top_m`, `base_m`: reservoir sandstone = the low gamma-ray interval directly below the halite (GR ≈ 0, very high
@@ -163,10 +165,12 @@ go straight into `well_tops.csv`.
 1. **Seismic and tracking:** load the sections, follow the base-reservoir trough from the seeds, check the line
    crossings, plot the QC figure `output/sections_picks.png`.
 2. **Well tie:** TWT of the horizon at each well → `V_avg` per well → velocity map (IDW).
-3. **Surfaces:** the TWT picks of the chosen block are interpolated linearly onto a grid with cells of `CELL` m
+3. **Surfaces:** the TWT picks of the chosen block are interpolated linearly onto the grid of the tender map
+   (0-43 km east, 0-26.8 km south, origin in the NW corner) with cells of `CELL` m
    (empty outside the picked area), converted to depth, and top = base − thickness.
 4. **Properties:** porosity and NTG per well (logs or core), mapped with IDW. Temperature =
-   `T_SURFACE + GRADIENT · depth`; pressure is hydrostatic.
+   `T_SURFACE + GRADIENT · depth`; pressure is hydrostatic, `1 bar + RHO_P · g · depth`.
+   `GRADIENT` and `RHO_P` are fitted to the week-5 well tests (see `well tests.ipynb`).
 5. **Contact / spill point:** with `CONTACT = "spill"`, the structure is "filled" from the crest downward until
    it leaks over the edge of the mapped area. You can also give a depth (e.g. a gas–water contact from the
    resistivity log).
@@ -191,11 +195,14 @@ go straight into `well_tops.csv`.
 | `SEEDS`, `TRACK_*` | horizon tracking | the seismic sections; check `sections_picks.png` |
 | `data/well_tops.csv` | tops, porosity, NTG, Sw | the log images |
 | `USE_CORE`, `VSH_CUTOFF`, `PHI_CUTOFF` | core data and net cut-offs | core data / your choice, explain it |
-| `GRADIENT`, `T_SURFACE` | temperature gradient | temperature data, Exercise 1 |
+| `GRADIENT`, `T_SURFACE` | temperature gradient | fitted to the well-test temperatures |
+| `RHO_P` | density that sets the hydrostatic pressure | fitted to the well-test pressures |
+| `RHO_W` | brine density, for the heat content | formation-water analyses |
 | `CONTACT` | `"spill"` or a depth in m | resistivity log (Sw change) or spill point |
 | `RHO_CO2` | CO₂ density at reservoir p and T | look up p and T (printed in gas mode) in the NIST webbook |
 | `C_T`, `DP_MAX` | compressibility and allowed pressure rise | well test / production test (Ex. 4, 5), fracture pressure |
 | `RECOVERY`, `T_INJECT`, `HEAT_DEMAND_PJ` | geothermal | Week-6 conditions (reinjection at 30 °C) |
+| `X_RANGE`, `Y_RANGE` | map area covered by the grid (m east, m south) | the Prisco tender map |
 | `CELL` | grid cell size | 100–250 m; smaller is slower |
 
 ## Limitations (mention these in your report)
